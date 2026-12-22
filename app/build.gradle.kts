@@ -11,8 +11,10 @@ android {
         applicationId = "it.scannerddt.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // numero di build di GitHub: serve per riconoscere le versioni nuove
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "1.$build"
     }
 
     // Firma fissa: permette di aggiornare l'app senza disinstallarla

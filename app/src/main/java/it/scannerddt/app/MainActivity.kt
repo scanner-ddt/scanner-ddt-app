@@ -1,6 +1,18 @@
 package it.scannerddt.app
 
 import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
+import android.os.Build
+import android.widget.CheckBox
+import java.io.ByteArrayOutputStream
+import kotlin.math.max
+import kotlin.math.min
 import android.content.SharedPreferences
 import android.graphics.BitmapFactory
 import android.graphics.Rect
@@ -39,6 +51,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
+/** Dove GitHub pubblica l'ultima versione dell'app. */
+const val URL_RELEASE = "https://api.github.com/repos/scanner-ddt/scanner-ddt-app/releases/tags/ultima"
+
 /** Errore restituito dallo script (es. PIN errato, ticket duplicato): non va ritentato. */
 class ErroreServer(msg: String) : Exception(msg)
 
@@ -48,7 +63,7 @@ class MainActivity : AppCompatActivity() {
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var prefs: SharedPreferences
 
-    private var pdfScansione: File? = null
+    private var fogliScansione: List<PdfJpeg.Pagina>? = null
     private var pagineScansione = 0
     private var sigla = ""
 
@@ -59,6 +74,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var imgTicket: ImageView
     private lateinit var tvPagine: TextView
     private lateinit var etProgressivo: EditText
+    private lateinit var etData: EditText
+    private lateinit var etNetto: EditText
     private lateinit var tvOcr: TextView
     private lateinit var tvNome: TextView
     private lateinit var btnCarica: Button
@@ -66,6 +83,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvVuoto: TextView
     private lateinit var btnInviaOra: Button
     private lateinit var tvStato: TextView
+    private lateinit var cbGrigi: CheckBox
+    private lateinit var btnNuovaVersione: Button
+    private lateinit var tvVersione: TextView
+    private var linkAggiornamento: String? = null
 
     private val scanner = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -84,6 +105,8 @@ class MainActivity : AppCompatActivity() {
         imgTicket = findViewById(R.id.imgTicket)
         tvPagine = findViewById(R.id.tvPagine)
         etProgressivo = findViewById(R.id.etProgressivo)
+        etData = findViewById(R.id.etData)
+        etNetto = findViewById(R.id.etNetto)
         tvOcr = findViewById(R.id.tvOcr)
         tvNome = findViewById(R.id.tvNome)
         btnCarica = findViewById(R.id.btnCarica)
@@ -91,9 +114,18 @@ class MainActivity : AppCompatActivity() {
         tvVuoto = findViewById(R.id.tvVuoto)
         btnInviaOra = findViewById(R.id.btnInviaOra)
         tvStato = findViewById(R.id.tvStato)
+        cbGrigi = findViewById(R.id.cbGrigi)
+        btnNuovaVersione = findViewById(R.id.btnNuovaVersione)
+        tvVersione = findViewById(R.id.tvVersione)
+
+        cbGrigi.isChecked = prefs.getBoolean("grigi", true)
+        cbGrigi.setOnCheckedChangeListener { _, v -> prefs.edit().putBoolean("grigi", v).apply() }
+        tvVersione.text = "Versione build ${versioneApp()}"
+        btnNuovaVersione.setOnClickListener { scaricaAggiornamento() }
+        findViewById<Button>(R.id.btnControllaAgg).setOnClickListener { controllaAggiornamenti(true) }
 
         findViewById<Button>(R.id.btnScansiona).setOnClickListener { avviaScanner() }
-        findViewById<Button>(R.id.btnImpostazioni).setOnClickListener { apriImpostazioni() }
+        findViewById<Button>(R.id.btnImpostazioni).setOnClickListener { chiediPassword() }
         findViewById<Button>(R.id.btnAggiorna).setOnClickListener { aggiorna() }
         btnCarica.setOnClickListener { carica() }
         btnInviaOra.setOnClickListener { confermaInvio() }
@@ -105,6 +137,7 @@ class MainActivity : AppCompatActivity() {
 
         tvSigla.text = sigla.ifEmpty { "—" }
         if (!configurata()) apriImpostazioni()
+        controllaAggiornamenti(false)
     }
 
     override fun onResume() {
@@ -118,10 +151,7 @@ class MainActivity : AppCompatActivity() {
         val opzioni = GmsDocumentScannerOptions.Builder()
             .setGalleryImportAllowed(true)
             .setPageLimit(10)
-            .setResultFormats(
-                GmsDocumentScannerOptions.RESULT_FORMAT_JPEG,
-                GmsDocumentScannerOptions.RESULT_FORMAT_PDF
-            )
+            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
             .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
             .build()
         GmsDocumentScanning.getClient(opzioni)
@@ -137,32 +167,64 @@ class MainActivity : AppCompatActivity() {
     private fun scansioneCompletata(res: ActivityResult) {
         if (res.resultCode != Activity.RESULT_OK) return
         val risultato = GmsDocumentScanningResult.fromActivityResultIntent(res.data)
-        val pdf = risultato?.pdf
         val pagine = risultato?.pages
-        if (pdf == null || pagine.isNullOrEmpty()) {
+        if (pagine.isNullOrEmpty()) {
             avviso("Scansione non riuscita, riprova.")
             return
         }
-        try {
-            val f = File(cacheDir, "scansione.pdf")
-            contentResolver.openInputStream(pdf.uri)?.use { inp ->
-                f.outputStream().use { out -> inp.copyTo(out) }
-            } ?: throw IOException("PDF non leggibile")
-            pdfScansione = f
-            pagineScansione = pdf.pageCount
-        } catch (e: Exception) {
-            avviso("Non riesco a leggere la scansione: ${e.message}")
-            return
-        }
-        val ticket = pagine.last().imageUri
+        val uris = pagine.map { it.imageUri }
+        val ticket = uris.last()
+        val grigi = cbGrigi.isChecked
+        fogliScansione = null
+        pagineScansione = uris.size
         boxRisultato.visibility = View.VISIBLE
-        tvPagine.text = if (pagineScansione == 1)
-            "1 pagina: serve anche il ticket come ultima pagina!"
-        else "$pagineScansione pagine (DDT + ticket)"
+        tvPagine.text = "Preparo le pagine…"
         mostraMiniatura(ticket)
         etProgressivo.setText("")
-        leggiProgressivo(ticket)
+        etData.setText("")
+        etNetto.setText("")
+        leggiTicket(ticket)
         aggiornaNome()
+        io.execute {
+            try {
+                val fogli = uris.map { preparaPagina(it, grigi) }
+                val kb = fogli.sumOf { it.jpeg.size } / 1024
+                ui.post {
+                    fogliScansione = fogli
+                    tvPagine.text = if (uris.size == 1)
+                        "1 pagina: serve anche il ticket come ultima pagina!"
+                    else "${uris.size} pagine (DDT + ticket) · circa $kb KB"
+                    aggiornaNome()
+                }
+            } catch (e: Exception) {
+                ui.post { avviso("Non riesco a preparare il PDF: ${e.message}") }
+            }
+        }
+    }
+
+    /** Riduce la pagina a max 2000 pixel, la converte in grigi se richiesto e la comprime in JPEG. */
+    private fun preparaPagina(uri: Uri, grigi: Boolean): PdfJpeg.Pagina {
+        val dim = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, dim) }
+        var campione = 1
+        while (max(dim.outWidth, dim.outHeight) / campione > 4000) campione *= 2
+        val orig = contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = campione })
+        } ?: throw IOException("Pagina non leggibile")
+        val scala = min(1f, 2000f / max(orig.width, orig.height))
+        val w = max(1, (orig.width * scala).toInt())
+        val h = max(1, (orig.height * scala).toInt())
+        val dest = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val tela = Canvas(dest)
+        tela.drawColor(Color.WHITE)
+        val pennello = Paint(Paint.FILTER_BITMAP_FLAG)
+        if (grigi) pennello.colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
+        tela.drawBitmap(orig, null, Rect(0, 0, w, h), pennello)
+        val jpeg = ByteArrayOutputStream()
+        dest.compress(Bitmap.CompressFormat.JPEG, 82, jpeg)
+        orig.recycle()
+        dest.recycle()
+        return PdfJpeg.Pagina(jpeg.toByteArray(), w, h)
     }
 
     private fun mostraMiniatura(uri: Uri) {
@@ -177,27 +239,36 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------- lettura N. Progressivo
 
-    private fun leggiProgressivo(uri: Uri) {
-        tvOcr.text = "Leggo il N. Progressivo…"
+    private fun leggiTicket(uri: Uri) {
+        tvOcr.text = "Leggo ID, data e peso netto dal ticket…"
         val immagine = try {
             InputImage.fromFilePath(this, uri)
         } catch (e: Exception) {
-            tvOcr.text = "Non riesco a leggere il ticket: scrivi il numero a mano."
+            tvOcr.text = "Non riesco a leggere il ticket: compila i dati a mano."
             return
         }
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             .process(immagine)
             .addOnSuccessListener { testo ->
-                val n = Progressivo.trova(testo)
-                if (n.isNotEmpty()) {
-                    etProgressivo.setText(n)
-                    tvOcr.text = "Letto: $n. Controlla che sia giusto."
-                } else {
-                    tvOcr.text = "Non trovo \"N. Progressivo\" nell'ultima pagina: scrivilo a mano."
+                val righe = ArrayList<LetturaTicket.Riga>()
+                for (b in testo.textBlocks) for (l in b.lines) {
+                    val r = l.boundingBox
+                    righe.add(LetturaTicket.Riga(l.text, r?.left ?: 0, r?.top ?: 0, r?.right ?: 0, r?.bottom ?: 0))
                 }
+                val d = LetturaTicket.leggi(righe, testo.text)
+                if (d.id.isNotEmpty()) etProgressivo.setText(d.id)
+                if (d.data.isNotEmpty()) etData.setText(d.data)
+                if (d.netto.isNotEmpty()) etNetto.setText(d.netto)
+                val mancano = listOfNotNull(
+                    if (d.id.isEmpty()) "ID" else null,
+                    if (d.data.isEmpty()) "data" else null,
+                    if (d.netto.isEmpty()) "peso netto" else null
+                )
+                tvOcr.text = if (mancano.isEmpty()) "Dati letti dal ticket: controlla che siano giusti."
+                else "Non trovo: ${mancano.joinToString(", ")}. Compila a mano."
             }
             .addOnFailureListener {
-                tvOcr.text = "Lettura non riuscita: scrivi il numero a mano."
+                tvOcr.text = "Lettura non riuscita: compila i dati a mano."
             }
     }
 
@@ -206,8 +277,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun aggiornaNome() {
         val c = codice()
-        val pronto = pdfScansione != null && c.isNotEmpty() && sigla.length == 2
-        tvNome.visibility = if (pdfScansione != null) View.VISIBLE else View.GONE
+        val pronto = fogliScansione != null && c.isNotEmpty() && sigla.length == 2
+        tvNome.visibility = if (boxRisultato.visibility == View.VISIBLE) View.VISIBLE else View.GONE
         tvNome.text = "${sigla.ifEmpty { "??" }}_${c.ifEmpty { "…" }}.pdf"
         btnCarica.isEnabled = pronto
     }
@@ -215,13 +286,32 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------ caricamento
 
     private fun carica() {
-        val f = pdfScansione ?: return
+        val fogli = fogliScansione ?: return
+        val dataScritta = etData.text.toString().trim()
+        val data = if (dataScritta.isEmpty()) "" else LetturaTicket.normalizzaData(dataScritta)
+        if (dataScritta.isNotEmpty() && data.isEmpty()) {
+            avviso("La data \"$dataScritta\" non è valida: scrivila come gg/mm/aaaa.")
+            return
+        }
+        val netto = LetturaTicket.normalizzaPeso(etNetto.text.toString())
         val nome = "${sigla}_${codice()}.pdf"
-        val pagine = pagineScansione
+        val pagine = fogli.size
+        val soggetto = JSONObject().put("id", codice()).put("data", data).put("netto", netto).toString()
         btnCarica.isEnabled = false
         btnCarica.text = "Carico…"
         io.execute {
-            val bytes = f.readBytes()
+            val bytes = try {
+                val buf = ByteArrayOutputStream()
+                PdfJpeg.scrivi(fogli, buf, nome.removeSuffix(".pdf"), soggetto)
+                buf.toByteArray()
+            } catch (e: Exception) {
+                ui.post {
+                    btnCarica.text = "Salva e metti in coda"
+                    aggiornaNome()
+                    avviso("Non riesco a creare il PDF: ${e.message}")
+                }
+                return@execute
+            }
             try {
                 caricaPdf(nome, bytes, pagine)
                 ui.post {
@@ -253,9 +343,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun azzera() {
-        pdfScansione = null
+        fogliScansione = null
         pagineScansione = 0
         etProgressivo.setText("")
+        etData.setText("")
+        etNetto.setText("")
         tvOcr.text = ""
         imgTicket.setImageDrawable(null)
         boxRisultato.visibility = View.GONE
@@ -321,8 +413,9 @@ class MainActivity : AppCompatActivity() {
         val oggi = st.optJSONArray("oggi") ?: JSONArray()
         tvConteggio.text = oggi.length().toString()
         llLista.removeAllViews()
-        for (i in 0 until oggi.length()) {
-            val o = oggi.getJSONObject(i)
+        val ordinati = (0 until oggi.length()).map { oggi.getJSONObject(it) }
+            .sortedBy { o -> o.optString("nome").replace(Regex("\\d+")) { it.value.padStart(12, '0') } }
+        for (o in ordinati) {
             llLista.addView(riga(o.optString("nome"), o.optString("ora"), o.optInt("kb")))
         }
         tvVuoto.visibility = if (oggi.length() == 0) View.VISIBLE else View.GONE
@@ -389,6 +482,75 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ------------------------------------------------------------ impostazioni
+
+    /** Le impostazioni si aprono solo con il PIN dello script (tranne alla prima configurazione). */
+    private fun chiediPassword() {
+        if (!configurata()) { apriImpostazioni(); return }
+        val campo = EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            hint = "PIN"
+        }
+        val box = LinearLayout(this).apply { setPadding(60, 20, 60, 0); addView(campo) }
+        AlertDialog.Builder(this)
+            .setTitle("Inserisci il PIN")
+            .setMessage("Serve per modificare le impostazioni.")
+            .setView(box)
+            .setPositiveButton("Apri") { _, _ ->
+                if (campo.text.toString().trim() == prefs.getString("pin", "")) apriImpostazioni()
+                else toast("PIN errato")
+            }
+            .setNegativeButton("Annulla", null)
+            .show()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun versioneApp(): Long {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        return if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+    }
+
+    /** Controlla su GitHub se c'è una build più recente di quella installata. */
+    private fun controllaAggiornamenti(manuale: Boolean) {
+        if (manuale) toast("Controllo gli aggiornamenti…")
+        io.execute {
+            try {
+                val c = URL(URL_RELEASE).openConnection() as HttpURLConnection
+                c.setRequestProperty("User-Agent", "ScannerDDT")
+                c.setRequestProperty("Accept", "application/vnd.github+json")
+                c.connectTimeout = 15000
+                c.readTimeout = 15000
+                if (c.responseCode != 200) throw IOException("risposta ${c.responseCode}")
+                val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                c.disconnect()
+                val build = Regex("build (\\d+)").find(j.optString("body"))?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+                val assets = j.optJSONArray("assets") ?: JSONArray()
+                val link = if (assets.length() > 0) assets.getJSONObject(0).optString("browser_download_url") else ""
+                ui.post {
+                    if (build > versioneApp() && link.isNotEmpty()) {
+                        linkAggiornamento = link
+                        btnNuovaVersione.text = "Nuova versione disponibile (build $build): tocca per aggiornare"
+                        btnNuovaVersione.visibility = View.VISIBLE
+                        if (manuale) scaricaAggiornamento()
+                    } else {
+                        btnNuovaVersione.visibility = View.GONE
+                        if (manuale) toast("Hai già l'ultima versione (build ${versioneApp()})")
+                    }
+                }
+            } catch (e: Exception) {
+                if (manuale) ui.post { toast("Controllo non riuscito: ${e.message}") }
+            }
+        }
+    }
+
+    private fun scaricaAggiornamento() {
+        val link = linkAggiornamento ?: return
+        AlertDialog.Builder(this)
+            .setTitle("Aggiornare l'app?")
+            .setMessage("Si scarica la nuova versione. Al termine apri il file e tocca \"Aggiorna\": le impostazioni restano.")
+            .setPositiveButton("Scarica") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+            .setNegativeButton("Più tardi", null)
+            .show()
+    }
 
     private fun configurata() =
         !prefs.getString("url", "").isNullOrEmpty() && !prefs.getString("pin", "").isNullOrEmpty()
@@ -503,47 +665,5 @@ class MainActivity : AppCompatActivity() {
 
     private fun avviso(m: String) {
         AlertDialog.Builder(this).setMessage(m).setPositiveButton("OK", null).show()
-    }
-}
-
-/** Ricerca del N. Progressivo nel testo riconosciuto, tollerante agli errori tipici dell'OCR. */
-object Progressivo {
-    private val chiave = Regex("pr[o0uq]?g\\s*r|gre\\s*ss|ss\\s*iv[o0]|pr[o0]g\\b", RegexOption.IGNORE_CASE)
-    private val numero = Regex("\\d{3,8}")
-
-    fun trova(t: Text): String {
-        val righe = mutableListOf<Pair<String, Rect?>>()
-        for (b in t.textBlocks) for (l in b.lines) righe.add(l.text to l.boundingBox)
-
-        for ((testo, box) in righe) {
-            val m = chiave.find(testo) ?: continue
-            // 1) numero sulla stessa riga, dopo la parola
-            numero.find(testo.substring(m.range.last + 1))?.let { return it.value }
-            if (box == null) continue
-            // 2) numero su una riga separata alla stessa altezza, a destra
-            val stessaAltezza = righe.filter { (tx, b) ->
-                b != null && b.left >= box.left && b !== box &&
-                    b.centerY() in box.top..box.bottom && numero.containsMatchIn(tx)
-            }.minByOrNull { it.second!!.left - box.right }
-            if (stessaAltezza != null) return numero.find(stessaAltezza.first)!!.value
-            // 3) numero subito sotto
-            val sotto = righe.filter { (tx, b) ->
-                b != null && b.top >= box.bottom && b.top - box.bottom < box.height() * 2 &&
-                    b.right > box.left && b.left < box.right + box.width() && numero.containsMatchIn(tx)
-            }.minByOrNull { it.second!!.top }
-            if (sotto != null) return numero.find(sotto.first)!!.value
-        }
-        return trovaNelTesto(t.text)
-    }
-
-    fun trovaNelTesto(t: String): String {
-        val righe = t.split("\n").map { it.trim() }.filter { it.isNotEmpty() }
-        for ((i, r) in righe.withIndex()) {
-            val m = chiave.find(r) ?: continue
-            val n = numero.find(r.substring(m.range.last + 1))
-                ?: righe.getOrNull(i + 1)?.let { numero.find(it) }
-            if (n != null) return n.value
-        }
-        return ""
     }
 }

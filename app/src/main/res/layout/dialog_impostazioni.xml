@@ -38,7 +38,7 @@
             android:id="@+id/etDest"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textEmailAddress|textMultiLine"
+            android:inputType="textMultiLine|textNoSuggestions"
             android:minLines="2" />
 
         <TextView style="@style/Etichetta" android:text="Orario di invio automatico (HH:MM)" />
