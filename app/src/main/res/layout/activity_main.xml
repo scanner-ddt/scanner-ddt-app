@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Stessa grafica del programma sul PC: testata scura, verde impianto, ambra per ciò che è in attesa -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/carta"
+    android:background="@color/fondo"
     android:fillViewport="true">
 
     <LinearLayout
@@ -11,13 +11,15 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Testata -->
+        <!-- Testata scura -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/blu"
+            android:background="@color/scuro"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingHorizontal="18dp"
+            android:paddingTop="18dp"
+            android:paddingBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -26,82 +28,120 @@
                 android:orientation="horizontal">
 
                 <TextView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/logo"
+                    android:gravity="center"
+                    android:text="DDT"
+                    android:textColor="@color/bianco"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
                     android:layout_weight="1"
-                    android:text="Scanner DDT"
-                    android:textColor="@color/bianco"
-                    android:textSize="30sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Scanner DDT"
+                        android:textColor="@color/bianco"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Scansione DDT e ticket pesa"
+                        android:textColor="@color/scuro_testo"
+                        android:textSize="13sp" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvSigla"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/timbro"
+                    android:background="@drawable/pill_scuro"
                     android:paddingHorizontal="12dp"
-                    android:paddingVertical="4dp"
-                    android:rotation="-4"
+                    android:paddingVertical="6dp"
                     android:text="—"
                     android:textColor="@color/bianco"
-                    android:textSize="24sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- contatore: come il riquadro ambra del programma PC -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/pill_ambra"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp">
+
+                    <View
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:background="@drawable/pallino_ambra" />
+
+                    <TextView
+                        android:id="@+id/tvConteggio"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="0"
+                        android:textColor="@color/ambra_testo_pill"
+                        android:textSize="24sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="in attesa di invio"
+                        android:textColor="#F1DDB5"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btnImpostazioni"
+                    style="@style/PulsanteScuro"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="Impostazioni" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/tvInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:text="Configura le impostazioni per collegare l'app"
-                android:textColor="@color/bianco"
-                android:textSize="15sp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:gravity="bottom"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvConteggio"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="0"
-                    android:textColor="@color/bianco"
-                    android:textSize="42sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_marginBottom="8dp"
-                    android:layout_weight="1"
-                    android:text="DDT in attesa di invio"
-                    android:textColor="@color/bianco"
-                    android:textSize="15sp" />
-
-                <Button
-                    android:id="@+id/btnImpostazioni"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Impostazioni"
-                    android:textColor="@color/bianco"
-                    app:strokeColor="@color/bianco" />
-            </LinearLayout>
+                android:textColor="@color/scuro_testo"
+                android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- Avviso nuova versione -->
+        <!-- Avviso nuova versione (verde, come nel programma PC) -->
         <Button
             android:id="@+id/btnNuovaVersione"
+            style="@style/Pulsante"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="14dp"
             android:layout_marginTop="14dp"
-            android:backgroundTint="@color/rosso"
             android:text="È disponibile una nuova versione: tocca per aggiornare"
             android:visibility="gone" />
 
@@ -119,7 +159,7 @@
                 android:layout_height="wrap_content"
                 android:text="Nuovo DDT"
                 android:textColor="@color/inchiostro"
-                android:textSize="20sp"
+                android:textSize="19sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -135,23 +175,26 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
+                android:buttonTint="@color/accento"
                 android:checked="true"
                 android:text="Scala di grigi (file più leggeri)"
+                android:textColor="@color/inchiostro"
                 android:textSize="15sp" />
 
             <Button
                 android:id="@+id/btnScansiona"
+                style="@style/Pulsante"
                 android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginTop="12dp"
+                android:layout_height="62dp"
+                android:layout_marginTop="10dp"
                 android:text="Scansiona DDT + ticket"
-                android:textSize="18sp" />
+                android:textSize="17sp" />
 
             <LinearLayout
                 android:id="@+id/boxRisultato"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:orientation="horizontal"
                 android:visibility="gone">
 
@@ -159,7 +202,7 @@
                     android:id="@+id/imgTicket"
                     android:layout_width="90dp"
                     android:layout_height="120dp"
-                    android:background="@color/blu_chiaro"
+                    android:background="@color/accento_chiaro"
                     android:contentDescription="Ticket"
                     android:scaleType="centerCrop" />
 
@@ -175,7 +218,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textColor="@color/inchiostro"
-                        android:textSize="15sp" />
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -183,15 +227,17 @@
                         android:layout_marginTop="8dp"
                         android:text="ID ticket (N. Progressivo)"
                         android:textColor="@color/grigio"
-                        android:textSize="14sp" />
+                        android:textSize="13sp" />
 
                     <EditText
                         android:id="@+id/etProgressivo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:backgroundTint="@color/accento"
                         android:hint="Es. 6619"
                         android:inputType="textCapCharacters|textNoSuggestions"
                         android:maxLength="20"
+                        android:textColor="@color/inchiostro"
                         android:textSize="24sp"
                         android:textStyle="bold" />
 
@@ -211,15 +257,17 @@
                                 android:layout_height="wrap_content"
                                 android:text="Data ticket"
                                 android:textColor="@color/grigio"
-                                android:textSize="14sp" />
+                                android:textSize="13sp" />
 
                             <EditText
                                 android:id="@+id/etData"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:backgroundTint="@color/accento"
                                 android:hint="gg/mm/aaaa"
                                 android:inputType="date"
                                 android:maxLength="10"
+                                android:textColor="@color/inchiostro"
                                 android:textSize="18sp" />
                         </LinearLayout>
 
@@ -235,15 +283,17 @@
                                 android:layout_height="wrap_content"
                                 android:text="Peso netto (kg)"
                                 android:textColor="@color/grigio"
-                                android:textSize="14sp" />
+                                android:textSize="13sp" />
 
                             <EditText
                                 android:id="@+id/etNetto"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:backgroundTint="@color/accento"
                                 android:hint="Es. 20420"
                                 android:inputType="number"
                                 android:maxLength="7"
+                                android:textColor="@color/inchiostro"
                                 android:textSize="18sp" />
                         </LinearLayout>
                     </LinearLayout>
@@ -265,21 +315,21 @@
                 android:background="@drawable/timbro"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
-                android:rotation="-2"
                 android:text="—"
-                android:textColor="@color/rosso"
-                android:textSize="22sp"
+                android:textColor="@color/accento_scuro"
+                android:textSize="17sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
 
             <Button
                 android:id="@+id/btnCarica"
+                style="@style/Pulsante"
                 android:layout_width="match_parent"
                 android:layout_height="58dp"
                 android:layout_marginTop="12dp"
                 android:enabled="false"
                 android:text="Salva e metti in coda"
-                android:textSize="17sp" />
+                android:textSize="16sp" />
         </LinearLayout>
 
         <!-- In attesa di invio -->
@@ -290,7 +340,9 @@
             android:layout_marginBottom="12dp"
             android:background="@drawable/card"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:paddingHorizontal="18dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -304,7 +356,7 @@
                     android:layout_weight="1"
                     android:text="In attesa di invio"
                     android:textColor="@color/inchiostro"
-                    android:textSize="20sp"
+                    android:textSize="19sp"
                     android:textStyle="bold" />
 
                 <Button
@@ -312,7 +364,8 @@
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Ricarica" />
+                    android:text="Ricarica"
+                    android:textColor="@color/accento" />
             </LinearLayout>
 
             <LinearLayout
@@ -332,9 +385,10 @@
 
             <Button
                 android:id="@+id/btnInviaOra"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/PulsanteBordato"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
+                android:layout_marginTop="6dp"
                 android:text="Invia subito" />
 
             <TextView
@@ -346,6 +400,7 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
+        <!-- Piede: versione e aggiornamento -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -364,10 +419,11 @@
 
             <Button
                 android:id="@+id/btnControllaAgg"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Aggiorna app" />
+                android:text="Verifica aggiornamenti"
+                android:textColor="@color/accento" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
