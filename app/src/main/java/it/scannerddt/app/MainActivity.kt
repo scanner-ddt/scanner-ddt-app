@@ -426,23 +426,51 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun riga(nome: String, ora: String, kb: Int): View {
+        // riga come nell'elenco del programma PC: pallino ambra (in attesa), nome in grassetto, dettagli in grigio
+        val dp = resources.displayMetrics.density
+        val contenitore = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        if (llLista.childCount > 0) {
+            contenitore.addView(View(this).apply {
+                setBackgroundColor(getColor(R.color.bordo))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (1 * dp).toInt())
+            })
+        }
         val v = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 18, 0, 18)
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(0, (10 * dp).toInt(), 0, (10 * dp).toInt())
         }
-        val testo = TextView(this).apply {
-            text = "$nome\n$ora · $kb KB"
-            textSize = 16f
-            setTextColor(getColor(R.color.inchiostro))
+        val pallino = View(this).apply {
+            setBackgroundResource(R.drawable.pallino_ambra)
+            layoutParams = LinearLayout.LayoutParams((10 * dp).toInt(), (10 * dp).toInt()).apply {
+                marginEnd = (12 * dp).toInt()
+            }
+        }
+        val testi = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
+        testi.addView(TextView(this).apply {
+            text = nome
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(getColor(R.color.inchiostro))
+        })
+        testi.addView(TextView(this).apply {
+            text = "$ora · $kb KB"
+            textSize = 13f
+            setTextColor(getColor(R.color.grigio))
+        })
         val elimina = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
             text = "Elimina"
+            setTextColor(getColor(R.color.rosso))
             setOnClickListener { confermaElimina(nome) }
         }
-        v.addView(testo)
+        v.addView(pallino)
+        v.addView(testi)
         v.addView(elimina)
-        return v
+        contenitore.addView(v)
+        return contenitore
     }
 
     private fun confermaElimina(nome: String) {
