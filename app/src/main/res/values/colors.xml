@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="blu">#2340C9</color>
-    <color name="blu_chiaro">#E7EBFF</color>
-    <color name="rosso">#D7263D</color>
-    <color name="verde">#1D7A45</color>
-    <color name="carta">#F6F4EF</color>
-    <color name="inchiostro">#141A2E</color>
-    <color name="grigio">#5D6377</color>
+    <!-- stessa palette del programma sul PC -->
+    <color name="scuro">#17211C</color>
+    <color name="scuro_pill">#24302A</color>
+    <color name="scuro_bordo">#3B4A42</color>
+    <color name="scuro_testo">#A9B8B0</color>
+    <color name="accento">#1F6F4A</color>
+    <color name="accento_scuro">#15523A</color>
+    <color name="accento_chiaro">#E8F1EC</color>
+    <color name="ambra">#D9731A</color>
+    <color name="ambra_pill">#3A2E17</color>
+    <color name="ambra_testo_pill">#F7C46C</color>
+    <color name="fondo">#F3F4F1</color>
+    <color name="bordo">#DDE1DA</color>
+    <color name="bordo_campo">#CBD2C9</color>
+    <color name="testa_tab">#F7F8F5</color>
+    <color name="inchiostro">#1B2420</color>
+    <color name="grigio">#56625B</color>
+    <color name="rosso">#B42318</color>
     <color name="bianco">#FFFFFF</color>
+    <!-- nomi della versione precedente -->
+    <color name="blu">@color/accento</color>
+    <color name="blu_chiaro">@color/accento_chiaro</color>
+    <color name="verde">@color/accento</color>
+    <color name="carta">@color/fondo</color>
 </resources>

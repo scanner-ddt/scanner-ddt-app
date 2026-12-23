@@ -1,10 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.ScannerDDT" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/blu</item>
+        <item name="colorPrimary">@color/accento</item>
         <item name="colorOnPrimary">@color/bianco</item>
-        <item name="colorSecondary">@color/rosso</item>
-        <item name="android:statusBarColor">@color/blu</item>
-        <item name="android:windowBackground">@color/carta</item>
+        <item name="colorPrimaryContainer">@color/accento_chiaro</item>
+        <item name="colorOnPrimaryContainer">@color/accento_scuro</item>
+        <item name="colorSecondary">@color/accento</item>
+        <item name="colorOutline">@color/bordo_campo</item>
+        <item name="android:statusBarColor">@color/scuro</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/fondo</item>
+        <item name="android:windowBackground">@color/fondo</item>
+        <item name="materialButtonStyle">@style/Pulsante</item>
+        <item name="materialButtonOutlinedStyle">@style/PulsanteBordato</item>
+    </style>
+
+    <style name="Pulsante" parent="Widget.Material3.Button">
+        <item name="cornerRadius">8dp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="PulsanteBordato" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">8dp</item>
+        <item name="strokeColor">@color/bordo_campo</item>
+        <item name="android:textColor">@color/inchiostro</item>
+    </style>
+
+    <style name="PulsanteScuro" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="cornerRadius">8dp</item>
+        <item name="strokeColor">@color/scuro_bordo</item>
+        <item name="android:textColor">@color/bianco</item>
     </style>
 </resources>
